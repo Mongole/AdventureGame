@@ -4,6 +4,8 @@ public class Player
 {
 	private Room _currentRoom;
 
+	public string? ReturnDirection { get; private set; }
+
 	public Room CurrentRoom => _currentRoom;
 
 	public Player(Room startingRoom)
@@ -14,6 +16,7 @@ public class Player
 	private readonly List<Item> _inventory = new List<Item>();
 
 	public IReadOnlyList<Item> Inventory => _inventory.AsReadOnly();
+
 
 	public bool TryMove(string? direction, out string message)
 	{
@@ -31,11 +34,13 @@ public class Player
 			message = $"There is no exit {normalized} from {_currentRoom.Name}.";
 			return false;
 		}
+		ReturnDirection = Room.GetReciprocalDirection(direction);
 
 		_currentRoom = destination;
 		message = $"You move {normalized} to {_currentRoom.Name}.";
 		return true;
 	}
+
 
 	public bool TryTake(string itemName, out string message)
 	{
@@ -52,6 +57,7 @@ public class Player
 		message = $"You take the {item.Name}.";
 		return true;
 	}
+
 
 	public bool TryDrop(string itemName, out string message)
 	{

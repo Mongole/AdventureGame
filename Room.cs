@@ -2,9 +2,15 @@ namespace AdventureGame;
 
 public class Room
 {
+	public const string NORTH = "NORTH";
+	public const string SOUTH = "SOUTH";
+	public const string EAST = "EAST";
+	public const string WEST = "WEST";
+
 	public string Name { get; }
 	public string Description { get; set; }
 	private readonly List<Item> _items = new List<Item>();
+	public bool IsLit { get; }
 
 	public IReadOnlyList<Item> Items => _items.AsReadOnly();
 
@@ -13,10 +19,16 @@ public class Room
 	public Room? East { get; private set; }
 	public Room? West { get; private set; }
 
-	public Room(string name, string description)
+	public Room(string name, string description) : this(name, description, true)
+	{
+
+	}
+
+	public Room(string name, string description, bool isLit)
 	{
 		Name = name;
 		Description = description;
+		IsLit = isLit;
 	}
 
 	public Room? GetNeighbor(string direction)
@@ -28,50 +40,63 @@ public class Room
 
 		return direction.Trim().ToUpperInvariant() switch
 		{
-			"NORTH" => North,
-			"SOUTH" => South,
-			"EAST" => East,
-			"WEST" => West,
+			NORTH => North,
+			SOUTH => South,
+			EAST => East,
+			WEST => West,
 			_ => null
 		};
 	}
 
-	public void Connect(string direction, Room neighbor)
+	public static string GetReciprocalDirection(string? direction)
 	{
-		if (string.IsNullOrWhiteSpace(direction))
+		return direction switch
 		{
-			throw new ArgumentException("A cardinal direction is required.", nameof(direction));
-		}
-
-		ArgumentNullException.ThrowIfNull(neighbor);
-
-		string normalized = direction.Trim().ToUpperInvariant();
-		string opposite = normalized switch
-		{
-			"NORTH" => "SOUTH",
-			"SOUTH" => "NORTH",
-			"EAST" => "WEST",
-			"WEST" => "EAST",
-			_ => throw new ArgumentException("Use NORTH, SOUTH, EAST, or WEST.", nameof(direction))
+			NORTH => SOUTH,
+			SOUTH => NORTH,
+			EAST => WEST,
+			WEST => EAST,
+			_ => throw new ArgumentException($"Use {NORTH}, {SOUTH}, {EAST}, or {WEST}.", nameof(direction))
 		};
+	}
 
-		if (ReferenceEquals(this, neighbor))
+
+	public void Connect(string direction, Room room)
+	{
+		ArgumentNullException.ThrowIfNull(room, nameof(room));
+
+		if (ReferenceEquals(this, room))
 		{
 			throw new InvalidOperationException("A room cannot be its own neighbor.");
 		}
 
-		Room? currentHere = GetNeighbor(normalized);
-		Room? currentThere = neighbor.GetNeighbor(opposite);
+		string? reciprocalDirection = GetReciprocalDirection(direction);
 
-		if ((currentHere is not null && !ReferenceEquals(currentHere, neighbor)) ||
-				(currentThere is not null && !ReferenceEquals(currentThere, this)))
+		Room? thereFromHere = this.GetNeighbor(direction);
+		Room? hereFromThere = room.GetNeighbor(reciprocalDirection);
+
+		if (thereFromHere is not null || hereFromThere is not null)
 		{
-			throw new InvalidOperationException("One of these exits is already connected.");
+			throw new InvalidOperationException("One or both rooms have a preexisting connection.");
 		}
 
-		SetNeighbor(normalized, neighbor);
-		neighbor.SetNeighbor(opposite, this);
+		this.SetNeighbor(direction, room);
+		room.SetNeighbor(reciprocalDirection, this);
 	}
+
+
+	private void SetNeighbor(string direction, Room neighbor)
+	{
+		switch (direction)
+		{
+			case NORTH: North = neighbor; break;
+			case SOUTH: South = neighbor; break;
+			case EAST: East = neighbor; break;
+			case WEST: West = neighbor; break;
+			default: throw new ArgumentException($"Use {NORTH}, {SOUTH}, {EAST}, or {WEST}.", nameof(direction));
+		}
+	}
+
 
 	public void PlaceItem(Item item)
 	{
@@ -105,26 +130,5 @@ public class Room
 	{
 		return _items.Find(item =>
 			string.Equals(item.Name, itemName, StringComparison.OrdinalIgnoreCase));
-	}
-
-	private void SetNeighbor(string direction, Room neighbor)
-	{
-		switch (direction)
-		{
-			case "NORTH":
-				North = neighbor;
-				break;
-			case "SOUTH":
-				South = neighbor;
-				break;
-			case "EAST":
-				East = neighbor;
-				break;
-			case "WEST":
-				West = neighbor;
-				break;
-			default:
-				throw new ArgumentException("Use a cardinal direction.", nameof(direction));
-		}
 	}
 }
