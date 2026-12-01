@@ -1,16 +1,16 @@
 namespace AdventureGame;
 
+using static AdventureGame.Room;
+
 public class Player
 {
-	private Room _currentRoom;
-
 	public string? ReturnDirection { get; private set; }
 
-	public Room CurrentRoom => _currentRoom;
+	public Room CurrentRoom { get; set; }
 
 	public Player(Room startingRoom)
 	{
-		_currentRoom = startingRoom ?? throw new ArgumentNullException(nameof(startingRoom));
+		CurrentRoom = startingRoom ?? throw new ArgumentNullException(nameof(startingRoom));
 	}
 
 	private readonly List<Item> _inventory = new List<Item>();
@@ -18,26 +18,41 @@ public class Player
 	public IReadOnlyList<Item> Inventory => _inventory.AsReadOnly();
 
 
-	public bool TryMove(string? direction, out string message)
+	public bool TryMove(string direction, out string message)
 	{
-		string normalized = direction?.Trim().ToUpperInvariant() ?? "";
-
-		if (normalized != "NORTH" && normalized != "SOUTH" && normalized != "EAST" && normalized != "WEST")
+		if (direction != NORTH && direction != SOUTH && direction != EAST && direction != WEST)
 		{
-			message = $"Unknown direction {normalized}. Choose NORTH, SOUTH, EAST, or WEST.";
+			message = $"Unknown direction {direction}. Choose {NORTH}, {SOUTH}, {EAST}, or {WEST}.";
 			return false;
 		}
 
-		Room? destination = _currentRoom.GetNeighbor(normalized);
+		Room? destination = CurrentRoom.GetNeighbor(direction);
+
 		if (destination is null)
 		{
-			message = $"There is no exit {normalized} from {_currentRoom.Name}.";
+			message = $"There is no exit {direction} from {CurrentRoom.Name}.";
 			return false;
 		}
-		ReturnDirection = Room.GetReciprocalDirection(direction);
 
-		_currentRoom = destination;
-		message = $"You move {normalized} to {_currentRoom.Name}.";
+		Door? door = CurrentRoom.GetDoor(direction);
+
+		if (door is not null && !door.IsOpen)
+		{
+			message = $"The {door.Name} is closed. You cannot pass.";
+			return false;
+		}
+
+		ReturnDirection = direction switch
+		{
+			NORTH => SOUTH,
+			SOUTH => NORTH,
+			EAST => WEST,
+			WEST => EAST,
+			_ => throw new InvalidOperationException("Unsupported movement direction.")
+		};
+
+		CurrentRoom = destination;
+		message = $"You move {direction} to {CurrentRoom.Name}.";
 		return true;
 	}
 
