@@ -23,10 +23,12 @@ public class Program
 		Room archive = new Room("Archive", "An archive whose shelves hold dust-covered chronicles.", false);
 		Room storage = new Room("Storage", "A small storeroom with stacked wooden crates.");
 		Room workshop = new Room("Workshop", "A quiet workshop lined with tools and benches.");
+		Room innerHall = new Room("Inner Hall", "A quiet hall behind the workshop.");
 
 		entrance.Connect(EAST, gallery);
 		gallery.Connect(NORTH, archive);
 		gallery.Connect(EAST, storage);
+		workshop.Connect(EAST, innerHall);
 
 		Item oldCoin = new Item("Old Coin", "A tarnished coin stamped with a forgotten crest.");
 		Item brassToken = new Item("Brass Token", "A square brass token etched with a small tower.");
@@ -35,6 +37,7 @@ public class Program
 		Item ironKey = new Item("Iron Key", "A cold iron key with a square bow.");
 		Door ironDoor = new Door("Iron Door", ironKey);
 		Lever lever = new Lever("Lever", storage, workshop, NORTH);
+		Goblin goblin = new Goblin("Goblin", EAST);
 
 		gallery.PlaceItem(copperRing);
 		gallery.PlaceItem(oldCoin);
@@ -43,6 +46,7 @@ public class Program
 		archive.PlaceItem(ironKey);
 		gallery.AttachDoor(EAST, ironDoor);
 		storage.PlaceLever(lever);
+		workshop.PlaceGoblin(goblin);
 
 		Player player = new Player(entrance);
 
@@ -58,7 +62,7 @@ public class Program
 			new InteractCommand()
 		};
 
-		Console.WriteLine("Adventure Game — Levers and Passages");
+		Console.WriteLine("Adventure Game — The Goblin Encounter");
 		Console.WriteLine($"Commands: {GO} <direction>, {LOOK}, {TAKE} <item name>, " +
 			$"{DROP} <item name>, {USE} <item name>, {OPEN} <object name>, " +
 			$"{INTERACT} <object name>, {INVENTORY}, {QUIT}.");
@@ -109,6 +113,7 @@ public class Program
 				continue;
 			}
 
+			bool interrupted = false;
 			if (!HasLight(player))
 			{
 				bool safeRetreat = verb == GO && target == player.ReturnDirection;
@@ -118,11 +123,20 @@ public class Program
 				{
 					Console.WriteLine(selected.DescribeInterruptedAttempt());
 					Console.WriteLine("A Grue devours you. You have been defeated.");
-					break;
+					player.Defeat();
+					interrupted = true;
 				}
 			}
 
-			selected.Execute(player, target);
+			if (!interrupted)
+			{
+				selected.Execute(player, target);
+			}
+
+			if (player.IsDefeated)
+			{
+				break;
+			}
 		}
 	}
 
@@ -174,6 +188,11 @@ public class Program
 			Console.WriteLine($"  Mechanism: {lever.Name} ({state})");
 		}
 
+
+		foreach (Goblin goblin in room.Goblins)
+		{
+			Console.WriteLine($"  Creature: {goblin.Name}");
+		}
 	}
 
 
