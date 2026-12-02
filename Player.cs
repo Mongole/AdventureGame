@@ -123,11 +123,50 @@ public class Player
 	}
 
 
+	public bool Carries(Item item)
+	{
+		foreach (Item carried in _inventory)
+		{
+			if (ReferenceEquals(carried, item))
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+
 	public PlayerHealth ReceiveGoblinAttack()
 	{
 		Health = Health == PlayerHealth.Healthy
 			? PlayerHealth.Wounded
 			: PlayerHealth.Defeated;
 		return Health;
+	}
+
+
+	public bool TryRecoverWithPotion(Potion potion, out string message)
+	{
+		ArgumentNullException.ThrowIfNull(potion);
+
+
+		if (!Carries(potion))
+		{
+			message = $"You must carry the {potion.Name} to use it.";
+			return false;
+		}
+
+		if (Health != PlayerHealth.Wounded)
+		{
+			message = "You are already Healthy. The Potion is not needed.";
+			return false;
+		}
+
+		int index = _inventory.FindIndex(item => ReferenceEquals(item, potion));
+		_inventory.RemoveAt(index);
+		Health = PlayerHealth.Healthy;
+		message = "You drink the Potion and recover. You are Healthy.";
+		return true;
 	}
 }
